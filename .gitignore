@@ -1,7 +1,7 @@
 # Local environment and secrets
 .env
 
-# PaySim and any other local data (CLAUDE.md)
+# PaySim and any other local data
 data/
 
 # Python environment and tool caches (removed by `make clean`)
@@ -12,9 +12,8 @@ __pycache__/
 .ruff_cache/
 .hypothesis/
 
-# Private working files (rough drafts, personal Claude Code settings)
+# Private working files
 .local/
-.claude/settings.local.json
 
 # OS
 .DS_Store

@@ -10,7 +10,7 @@ Written by `make model` (`python -m ml.train`) together with the model files; ev
 
 ## Data
 
-- `PS_20174392719_1491204439457_log.csv`, SHA-256 `16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b`: PaySim, a simulated month of mobile-money transactions, which stays in the git-ignored `data/` (CLAUDE.md)
+- `PS_20174392719_1491204439457_log.csv`, SHA-256 `16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b`: PaySim, a simulated month of mobile-money transactions, which stays in the git-ignored `data/` (the project rules)
 - Loaded as ledger transfers (D32, D33, D40p): the TRANSFER and CASH_OUT rows of at least 1 cent, 2770393 transfers, of which fraud 8197 (0.30%)
 - Label: PaySim's `isFraud`. `isFlaggedFraud` and the balance columns are never read (D35).
 

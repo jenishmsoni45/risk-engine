@@ -34,6 +34,8 @@ dev = [
 package = false
 # A fixed UTC time at least 7 days before the day it was set (2026-11-01).
 exclude-newer = "2026-10-25T00:00:00Z"
+# Moved for one package, with its decision (D62).
+exclude-newer-package = { opentelemetry-api = "2026-10-30T00:00:00Z" }
 # Wheels only: no package's build code runs at install.
 no-build = true
 # Use the Python 3.12 already on the machine or in the image.

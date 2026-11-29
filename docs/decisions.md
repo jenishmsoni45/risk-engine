@@ -90,7 +90,7 @@ PLAN.md asks Phase 0 to re-check the ledger contract against tally's `main`. Rea
 
 ### D12. One-time exception: adding the plan to tally from here (2026-10-28)
 
-- Question: CLAUDE.md says never change the tally repo from here. May the tally spec and phase be added to tally from this session?
+- Question: The project rules say never change the tally repo from here. May the tally spec and phase be added to tally from this session?
 - Options: commit in tally locally and the owner pushes; also push and open the PR; keep the rule.
 - Answer: **a one-time exception, committed locally; the owner pushes.** In the local clone `~/Desktop/tally`, branch `docs-phase-10-plan` from `main` (after tally PR #12 merged) has two commits: `docs/risk-decision-call.md` (this repo's spec, written from tally's side) and "Phase 10 · Risk decision call" in tally's PLAN.md. Nothing was pushed.
 - Why: the owner asked for the plan to live in tally's own docs before building it there.
@@ -220,7 +220,7 @@ Consequences for this repo: the decision API's replay path returns the stored de
 - Options: the rule covers measurements only; no numbers at all.
 - Answer: **measurements only.** A measured result (latency, rates, lag, timeout rate, model metrics) appears in README.md or docs/ only if a script in this repo produced it. Decided targets, thresholds and configuration values are allowed when they trace to an entry in this file.
 
-### D30. Training and running LightGBM under CLAUDE.md's AI-model rule (O21)
+### D30. Training and running LightGBM under the project rules' AI-model rule (O21)
 
 - Options: allowed because the model is trained here; decide later.
 - Answer: **deferred to Phase 7.** Phase 7 starts by asking the owner to confirm that a LightGBM model trained in this repo from PaySim is allowed; until then nothing trains or loads a model.
@@ -266,7 +266,7 @@ Consequences for this repo: the decision API's replay path returns the stored de
 
 - Options: generated PaySim-format data; run I6 to I8 only locally.
 - Answer: **a seeded generator of PaySim-format rows** with planted fraud patterns; CI runs I6 to I8 on it. The parity check on the real 10k sample runs locally through a make target.
-- Why: PaySim can't be committed (CLAUDE.md), and PLAN.md's definition of done wants I6 to I8 in CI.
+- Why: PaySim can't be committed (the project rules), and PLAN.md's definition of done wants I6 to I8 in CI.
 
 ### D38. The time split (PLAN phase 7)
 
@@ -309,7 +309,7 @@ Not asked as questions: choices made inside the answers above while writing requ
 | v | Replay clock | in replay mode the stub takes the transfer's time from the replay and uses it as both `requestedAt` and `createdAt` | features follow PaySim's time (D33), not the wall clock; an event at exactly t is outside its own decision's windows (row a) |
 | w | Schema migrations | numbered SQL files applied in order by a one-shot `migrate` Compose service before the others start, recorded in `schema_migrations`; a merged migration is never edited | one path for the decision log, `bad_events` and the stub's schema |
 | x | Rule set limits | rule ids match `[a-z0-9_]{1,64}`, and a rule set has at most 100 rules | keeps every 200 body far under tally's 16 KiB cap (D13), whatever fires |
-| y | Where feature arithmetic runs | the Redis script only fetches the members in range; counts and sums are computed in Python by the shared feature module | the offline pipeline calls the same function, so no feature logic is duplicated in Lua (CLAUDE.md) |
+| y | Where feature arithmetic runs | the Redis script only fetches the members in range; counts and sums are computed in Python by the shared feature module | the offline pipeline calls the same function, so no feature logic is duplicated in Lua (the project rules) |
 | z | Consumer metrics port | the consumer's `GET /metrics` is published on 127.0.0.1:8002 | tests and the bench run on the host and read its counters; the port is not one of tally's |
 
 ### D41. Keeping this Mac safe: installs, downloads and clean-up (2026-11-01)
@@ -335,7 +335,7 @@ Four questions the docs didn't settle, asked before any Phase 1 code, plus the i
    - Answer: **a one-shot `topics` service** (owner). It runs on `apache/kafka:4.3.1` (no new image) once Kafka is healthy, creates the topic with `--if-not-exists`, 3 partitions and replication factor 1, and fails if the topic exists with another partition count. The consumer and the stub start only after it completes. The broker's automatic topic creation is off, so no topic appears by accident with the wrong partition count.
    - Why: the topic exists before anything reads or writes it, so the consumer never subscribes to a missing topic, and `migrate` keeps its one job (D40w).
    - Consequences: architecture.md gains the service in its component diagram and deployment table; phases.md's Phase 1 scope and criterion 2 name it.
-2. **How the Docker image gets uv.** Astral's `astral/uv` image is listed on Docker Hub as a community image, neither official nor from a verified publisher, so CLAUDE.md's image rule excludes it.
+2. **How the Docker image gets uv.** Astral's `astral/uv` image is listed on Docker Hub as a community image, neither official nor from a verified publisher, so the project rules' image rule excludes it.
    - Options: install uv from PyPI inside the image, hash-pinned; use `astral/uv` as an exception; no uv in the image (pip with a hashed export, which breaks D41.4).
    - Answer: **from PyPI, hash-pinned** (owner). A build stage installs uv 0.13.6, the version on the Mac, from `docker/uv-requirements.txt` with `pip install --require-hashes --only-binary :all: --no-deps`, then runs `uv sync --locked --no-dev`. The final stage copies only the virtual environment, without uv.
    - Note: uv 0.13.6 was uploaded to PyPI on 2026-10-27, after D41's cutoff. The cutoff governs `uv.lock`; keeping the image's uv equal to the Mac's keeps one lock format across both.
@@ -495,7 +495,7 @@ Choices made at the start of Phase 6, within D32, D33, D36, D37, D40p, D40u and 
 | i | Dependencies | none added: the loader, the profile and the offline pipeline use Python's own csv, decimal and uuid modules | Phase 6 trains nothing; pandas (D40s) waits until a phase needs it |
 | j | The profile's report | `ml/reports/paysim_profile.md`, written by the profile script, naming the CSV's SHA-256 | a committed report, traceable to one file and one script (D29) |
 | k | Which rows share an hour's spacing (D33) | the transfers the loader keeps, TRANSFER and CASH_OUT rows of at least 1 cent, in file order; the other types take no slot | the loader's output is evenly spaced, whatever else the hour holds |
-| l | Where the hour of day (D35) is computed | `risk/features/compute.py`, beside the 31 features | the offline pipeline now and the shadow scorer in Phase 8 read it from one place (CLAUDE.md) |
+| l | Where the hour of day (D35) is computed | `risk/features/compute.py`, beside the 31 features | the offline pipeline now and the shadow scorer in Phase 8 read it from one place (the project rules) |
 
 ### D53. The burst test can't promise one attempt (2026-11-03)
 
@@ -527,8 +527,8 @@ Phase 6's stop-and-ask, answered after `make profile` wrote `ml/reports/paysim_p
 
 Five questions, asked before any Phase 7 code: D30, which Phase 0 deferred to here, three the docs didn't settle, and the check D51.4 left to this phase.
 
-1. **D30: LightGBM under CLAUDE.md's AI-model rule.**
-   - Question: may this repo train a LightGBM model from the owner's PaySim copy and save it? CLAUDE.md says never to download or run an AI model.
+1. **D30: LightGBM under the project rules' AI-model rule.**
+   - Question: may this repo train a LightGBM model from the owner's PaySim copy and save it? The project rules say never to download or run an AI model.
    - Options: allowed; a logistic regression written here in numpy, with no machine-learning library; no model.
    - Answer: **allowed** (owner). LightGBM is a code library, installed through uv with D41's safeguards like every other dependency; no pretrained model is downloaded. The model is trained here, from the owner's CSV, and only inside Docker (D51.4). This closes D30 and meets Phase 7's criterion 1.
 2. **What builds the feature array.** LightGBM takes the training days' features as one numeric array.
@@ -635,6 +635,12 @@ Choices made while building D61. Row b was found in self-review and goes to the 
 |---|---|---|---|
 | a | A repeat's files | `<step>-repeat.json` and `<step>-repeat-stack.json` beside the first attempt's; each step's file records its attempt, 1 or 2 | the report reads both attempts and orders them; results from before D61 read as first attempts |
 | b | Criterion 4's check | a rate below the model-off crossing is within budget only if the model-on step there held: p99 within 50 ms, and errors and dropped requests within 1%. Before, a step that stopped for errors counted whenever its p99 was within 50 ms | the report can't call a rate within budget where the model-on run stopped |
+
+### D62. opentelemetry-api 1.45.2 for the audit (2026-11-29)
+
+- Found by `make audit` in CI on main: opentelemetry-api 1.45.1 is affected by CVE-2026-126360, fixed in 1.45.2. The fix was released on 2026-10-29, after the release cutoff of 2026-10-25, so uv ignored it.
+- Answer: **move this one package's cutoff** (D41.1's rule). `exclude-newer-package` sets opentelemetry-api to 2026-10-30T00:00:00Z, just after the release, and the global cutoff stays. `uv.lock` changes for opentelemetry-api only, from 1.45.1 to 1.45.2. It has a wheel and depends only on typing-extensions.
+- Doc changes: none.
 
 ## Open questions
 
