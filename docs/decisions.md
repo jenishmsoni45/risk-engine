@@ -636,6 +636,12 @@ Choices made while building D61. Row b was found in self-review and goes to the 
 | a | A repeat's files | `<step>-repeat.json` and `<step>-repeat-stack.json` beside the first attempt's; each step's file records its attempt, 1 or 2 | the report reads both attempts and orders them; results from before D61 read as first attempts |
 | b | Criterion 4's check | a rate below the model-off crossing is within budget only if the model-on step there held: p99 within 50 ms, and errors and dropped requests within 1%. Before, a step that stopped for errors counted whenever its p99 was within 50 ms | the report can't call a rate within budget where the model-on run stopped |
 
+### D62. opentelemetry-api 1.45.2 for the audit (2026-11-29)
+
+- Found by `make audit` in CI on main: opentelemetry-api 1.45.1 is affected by CVE-2026-126360, fixed in 1.45.2. The fix was released on 2026-10-29, after the release cutoff of 2026-10-25, so uv ignored it.
+- Answer: **move this one package's cutoff** (D41.1's rule). `exclude-newer-package` sets opentelemetry-api to 2026-10-30T00:00:00Z, just after the release, and the global cutoff stays. `uv.lock` changes for opentelemetry-api only, from 1.45.1 to 1.45.2. It has a wheel and depends only on typing-extensions.
+- Doc changes: none.
+
 ## Open questions
 
 None. Every question from PLAN.md section 5 and every question found since is answered above.
