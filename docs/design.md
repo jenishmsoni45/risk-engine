@@ -301,7 +301,7 @@ If the deadline passes before step 7 commits, or Redis or Postgres fails, the an
 
 - Hypothesis runs with a fixed profile in CI and prints the failing example, so any failure replays.
 - Timing assertions use the margin in D40m and state it.
-- A flaky test is a bug in the code or the test; it is never retried away or loosened (CLAUDE.md).
+- A flaky test is a bug in the code or the test; it is never retried away or loosened (the project rules).
 
 ## 12. Measurement plan
 

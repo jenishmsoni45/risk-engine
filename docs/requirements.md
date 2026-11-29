@@ -86,12 +86,12 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 4. Nothing from `data/` is committed.
 
 **US12. One feature module, point in time.** As an ML engineer, I want offline features computed by the same code as online ones and only from the past, so that training matches serving.
-1. The online path and the offline pipeline import one feature module; no feature logic is duplicated (CLAUDE.md).
+1. The online path and the offline pipeline import one feature module; no feature logic is duplicated (the project rules).
 2. I6: a feature for a decision at t never uses an event at or after t; a property test injects future events and sees no change.
 3. I7: on the replayed sample, offline features equal the features logged online, exactly; locally on about 10k real PaySim transfers, and in CI on generated PaySim-format data (D36, D37).
 
 **US13. Train a model honestly.** As an ML engineer, I want a model trained without leakage and thresholded by review capacity, so that its numbers mean something.
-1. Phase 7 starts only after the owner confirms that training LightGBM here is allowed under CLAUDE.md's AI-model rule (D30).
+1. Phase 7 starts only after the owner confirms that training LightGBM here is allowed under the project rules' AI-model rule (D30).
 2. The model uses only the 31 features: D35's inputs without the hour of day (D54).
 3. The split is by days: test on the last 7, set the threshold on the 2 before, train on the rest (D38).
 4. The threshold holds at most 1% of transfers on the threshold days (D34, D55).
@@ -118,9 +118,9 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 | Contract limits | 200 bodies at most 16 KiB; idle connections kept at least 5 s | D13 |
 | Security | Every port bound to 127.0.0.1; no authentication on local-only services; no secrets in the repo (`.env.example` only); parameterised SQL only; refusal bodies never carry fired rules | D3, D31 |
 | Reproducibility | `docker compose up` and `make bench` reproduce every README number; measured numbers come only from repo scripts | PLAN.md section 9, D29 |
-| Environment | Runs on this Mac with Docker Desktop, uv, k6, git and gh; free; no cloud service, paid API, sign-up or credential. `make e2e` also needs what tally's `bootRun` needs, Java 25, already installed for project 1; nothing new is installed for it | CLAUDE.md, D26, D28 |
-| Code quality | Python 3.12; ruff and mypy clean; `make audit` (pip-audit) clean; dependencies pinned in the lockfile | CLAUDE.md |
-| Data | PaySim stays in git-ignored `data/` | CLAUDE.md |
+| Environment | Runs on this Mac with Docker Desktop, uv, k6, git and gh; free; no cloud service, paid API, sign-up or credential. `make e2e` also needs what tally's `bootRun` needs, Java 25, already installed for project 1; nothing new is installed for it | the project rules, D26, D28 |
+| Code quality | Python 3.12; ruff and mypy clean; `make audit` (pip-audit) clean; dependencies pinned in the lockfile | the project rules |
+| Data | PaySim stays in git-ignored `data/` | the project rules |
 
 ## 5. Non-goals
 
@@ -131,4 +131,4 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 - Hot reload of rules (D27).
 - Currency-aware thresholds: rules compare minor units and assume CAD (D20).
 - Partitioning across machines; discussed in design.md as a follow-up only.
-- Any cloud, hosted or paid service (CLAUDE.md).
+- Any cloud, hosted or paid service (the project rules).
