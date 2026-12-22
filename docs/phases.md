@@ -1,13 +1,13 @@
 # Phases
 
-Phases 1 to 8 from PLAN.md section 6. Each phase is one PR, started only when the owner names it, and follows the workflow in the project rules. Every acceptance criterion names the test or check that proves it, and the PR ticks each one. `make lint`, `make test` and `make audit` pass at the end of every phase. A test added in one phase keeps passing in every later one.
+How the build was split up. Each phase is one PR. Every acceptance criterion names the test or check that proves it, and the PR ticks each one. `make lint`, `make test` and `make audit` pass at the end of every phase. A test added in one phase keeps passing in every later one.
 
 ## Phase 1 · Scaffold (Nov 16)
 
-**Scope.** The layout of PLAN.md section 7; `pyproject.toml` and `uv.lock` for Python 3.12; ruff and mypy settings; one Dockerfile for the decision API, consumer, stub and `migrate`; `docker-compose.yml` with Redis, Postgres, Kafka, `topics`, `migrate`, `api`, `consumer` and `stub` (D31, D40j, D42); health checks; the migration runner (D40w); `GET /health` on the API and the stub, `GET /metrics` on all three (D40t); the `ledger.entries` topic, created by the one-shot `topics` service (D42); `.env.example`; a Makefile with `up`, `down`, `test`, `lint`, `audit`, `clean` and `purge` (D41); the install safeguards in `pyproject.toml` (D41); the CI workflow.
+**Scope.** The repo layout; `pyproject.toml` and `uv.lock` for Python 3.12; ruff and mypy settings; one Dockerfile for the decision API, consumer, stub and `migrate`; `docker-compose.yml` with Redis, Postgres, Kafka, `topics`, `migrate`, `api`, `consumer` and `stub` (D31, D40j, D42); health checks; the migration runner (D40w); `GET /health` on the API and the stub, `GET /metrics` on all three (D40t); the `ledger.entries` topic, created by the one-shot `topics` service (D42); `.env.example`; a Makefile with `up`, `down`, `test`, `lint`, `audit`, `clean` and `purge` (D41); the install safeguards in `pyproject.toml` (D41); the CI workflow.
 
 **Acceptance criteria**
-1. The phase starts by running `uv --version`; if it fails, work stops and the owner is asked (D28).
+1. `uv --version` works on the machine (D28).
 2. `make up` brings every long-running service to healthy and `migrate` and `topics` to a clean exit. (`tests/integration/test_stack.py::test_services_healthy`)
 3. `make down` leaves no container of this project, running or stopped. (a CI step after the tests: `make down`, then `docker compose ps -aq` prints nothing)
 4. Every published port is bound to 127.0.0.1 and equals D31's table plus the consumer's metrics port (D40z). (`tests/integration/test_stack.py::test_ports`, from `docker compose config`)
@@ -103,10 +103,10 @@ Phases 1 to 8 from PLAN.md section 6. Each phase is one PR, started only when th
 
 **Scope.** The PaySim profile script (D32), loader (D33, D40p), the stub's replay mode (D40u, D40v), the replay CLI with its wait (D36), the offline pipeline on the shared module, the generated PaySim-format data for CI (D37), `make parity`, the PaySim rule set (D54). The UTC instant that PaySim's first step maps to is chosen here and recorded in decisions.md, since the hour of day (D35) depends on it.
 
-**Stop and ask.** After the profile runs, the owner confirms the sample (D32). The starter thresholds are CAD cents (D20) and PaySim's amounts are in an unnamed currency, so the profile also reports what share of transfers the starter rules would hold; if that share makes the rules-versus-model comparison meaningless, the owner decides whether to add a PaySim rule set version before Phase 7.
+**Decision point.** The profile confirms or changes the sample (D32). The starter thresholds are CAD cents (D20) and PaySim's amounts are in an unnamed currency, so the profile also reports what share of transfers the starter rules would hold; if that share makes the rules-versus-model comparison meaningless, a PaySim rule set version is added before Phase 7.
 
 **Acceptance criteria**
-1. The profile's report is in `ml/reports/` and the owner's confirmation is in decisions.md.
+1. The profile's report is in `ml/reports/` and what it settled is in decisions.md (D54).
 2. Two loader runs on one CSV give identical output; UUID v5 mapping, cents rounded half to even, zero amounts skipped and counted, and times spread evenly in file order within each hour are unit-tested. (`tests/unit/test_paysim_loader.py`)
 3. Replay mode is active only with `STUB_REPLAY=1`: every transfer is posted with `riskCheck: decided`, a transfer without a decision gets 503 and stops the replay, and the normal-mode tests are unchanged. (`tests/integration/test_stub_replay.py`)
 4. With a relay delay above 0, the replay doesn't send the next request until the watermark has reached the previous transfer's time. (`tests/integration/test_replay_wait.py`)
@@ -124,7 +124,7 @@ Phases 1 to 8 from PLAN.md section 6. Each phase is one PR, started only when th
 **Scope.** The confirmation of D30; the training pipeline; the split (D38), inputs (D35) and threshold (D34); the model card; `make model`.
 
 **Acceptance criteria**
-1. Before any training code runs, the owner confirms that LightGBM trained here is allowed under the project rules' AI-model rule, recorded in decisions.md (D30).
+1. The decision to train a model is recorded before any training code runs (D30, D55.1).
 2. The model's input list is exactly the 31 features. (`tests/unit/test_model_inputs.py`)
 3. Every training day is before every threshold day, every threshold day before every test day, and no transfer is in two sets. (`tests/unit/test_split.py`)
 4. The threshold holds at most 1% of the threshold days' transfers, and within one transfer of 1% unless several transfers share the score at the threshold (D55). (`tests/unit/test_threshold.py`)
@@ -143,6 +143,6 @@ Phases 1 to 8 from PLAN.md section 6. Each phase is one PR, started only when th
 3. The backtest CLI reports, on the test days, the rules at their own hold rate against the model at that rate, plus the model at 1%, with recall, fraud value caught and false-positive rate; where a tie at the model's line straddles a rate, the model on both sides of it (D59). (`tests/unit/test_backtest.py` on generated data; the real report committed)
 4. With shadow on, p99 stays within 50 ms at every bench rate below the one where 2a's p99 crossed 50 ms, and the added latency comes from the report script. (`make bench`, `make check-readme`)
 5. I6 to I8 run in CI.
-6. README.md's 2b numbers come from the scripts, and PLAN.md section 9's definition of done is met.
+6. README.md's 2b numbers come from the scripts.
 
 **Out of scope.** Letting the model change live decisions; online retraining.

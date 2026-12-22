@@ -15,7 +15,7 @@ value exactly as received, as text. `scripts/capture_tally_fixtures.py` writes t
 
 ## When and from what
 
-Captured on 2026-11-02 from the owner's clone, `~/Desktop/tally`, at `0814db4`, whose tree is
+Captured on 2026-11-02 from a local clone of tally at `0814db4`, whose tree is
 `main`'s after tally PR #14 (Phase 10, the risk decision call). tally ran with `./gradlew bootRun`
 and its own Compose stack; the decision API was this repo's, from this phase's branch.
 

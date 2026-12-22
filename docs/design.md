@@ -208,7 +208,7 @@ If the deadline passes before step 7 commits, or Redis or Postgres fails, the an
 ## 5. Rules
 
 - Loaded and validated once at startup (1.4, D27). The loaded rule set is immutable for the life of the process.
-- Every condition compares an integer feature with an integer value. No expressions, no `any`; an OR is two rules (PLAN.md section 2).
+- Every condition compares an integer feature with an integer value. No expressions, no `any`; an OR is two rules.
 - Evaluation is pure: the same features and rule set always give the same decision and `fired`, which is what makes I8 and the backtest exact.
 
 ## 6. Invariants
@@ -252,7 +252,7 @@ If the deadline passes before step 7 commits, or Redis or Postgres fails, the an
 - **Offline pipeline**: the loader's transfers become ledger events (one per transfer, `createdAt` = its time) and attempts (one per transfer, at the same time); in time order, the shared module gives each transfer its 31 features from strictly earlier events, plus the hour of day (D51.2), which the profile reports and no model reads (D54). Online, every replayed transfer is posted and decided (D40u), so both sides see the same events.
 - **Split and threshold** (D38, D34): by day of `requestedAt`; the threshold is the lowest score at which at most 1% of the threshold days' transfers score at or above it, and a transfer is held when its score is at or above the threshold (D55).
 - **PaySim rule set** (D54): `ml/rules/paysim.yaml`, version 2, written by `make paysim-rules`: D20's rules with every threshold on a cent feature (`amount` and the sums) multiplied by the smallest integer factor at which the set holds or blocks at most 1% of the training days' transfers (D38). Only the backtest reads it; the service still loads `risk/rules/ruleset.yaml`.
-- **Training** (Phase 7, after D30 is confirmed): LightGBM on the training days only, with a fixed seed; the model file, its inputs and its threshold are written together with a model card.
+- **Training** (D30, D55): LightGBM on the training days only, with a fixed seed; the model file, its inputs and its threshold are written together with a model card.
 - **Metrics on the test days**: PR-AUC; recall and fraud value caught (the sum of fraud amounts held over all fraud amounts) at the 1% hold rate; false-positive rate (non-fraud held over all non-fraud).
 - **Shadow** (D39, D57.1, D58): at startup the API loads the model in `SHADOW_MODEL_DIR` and checks it (D58b); a model that fails a check is logged and not used, and the API starts anyway. After the rules decide, one worker thread scores the 31 features, as float64 in the model's input order, and the row stores the model's name and the score. A score that raises, isn't one finite number from 0 to 1, or takes longer than `SHADOW_TIMEOUT_MS` is stored as null and counted by reason, and the decision goes on unchanged. With shadow off both columns are null; with shadow on and no model loaded both are null and each decision is counted. Replays aren't scored again.
 - **Backtest CLI** (D40q): runs the PaySim rule set through the rule set's evaluation function, and the model, over the offline features of the test days and reports both at the rules' own hold rate, plus the model at 1%. The model's line at either rate is drawn on the test days' scores (D57.3): it holds exactly that many, its highest scores, unless transfers sharing the score at the line straddle the count; then it is reported on both sides of that tie, holding those above it and holding the tie as well, with the tie's size (D59). `make backtest` runs it in the image and writes `ml/reports/backtest.md` and its data file, from which `make report` writes README's 2b block (D57.4, D58k).
@@ -270,7 +270,7 @@ If the deadline passes before step 7 commits, or Redis or Postgres fails, the an
 | Reversals cancelling their originals | Needs tombstones for out-of-order arrival and rules for reversal chains (D17) |
 | Storing a backup answer as the decision | One short outage would hold a key for ever (D22) |
 | A lag-based fallback | Any Kafka delay in tally would refuse every transfer (D23) |
-| First-match rules, hot reload, an expression language | Order-dependent answers; typos reaching live decisions; out of scope (D21, D27, PLAN.md) |
+| First-match rules, hot reload, an expression language | Order-dependent answers; typos reaching live decisions; out of scope (D21, D27) |
 | Feature arithmetic in Lua | Would duplicate the offline logic (D40y) |
 | Kafka transactions for exactly-once consumption | Idempotent writes with at-least-once delivery give the same result with less machinery (D40h) |
 | Shadow scoring after the reply | Hides the cost of promoting the model and can lose scores (D39) |
@@ -301,7 +301,7 @@ If the deadline passes before step 7 commits, or Redis or Postgres fails, the an
 
 - Hypothesis runs with a fixed profile in CI and prints the failing example, so any failure replays.
 - Timing assertions use the margin in D40m and state it.
-- A flaky test is a bug in the code or the test; it is never retried away or loosened (the project rules).
+- A flaky test is a bug in the code or the test; it is never retried away or loosened.
 
 ## 12. Measurement plan
 

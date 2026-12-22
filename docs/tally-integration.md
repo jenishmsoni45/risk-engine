@@ -1,12 +1,12 @@
 # tally integration: the pre-commit risk decision call
 
-The spec for the tally side of the risk engine's decision call. The decisions behind it are D2 to D11 in [decisions.md](decisions.md). Under D12 it was copied into tally as `docs/risk-decision-call.md`, with section 6 added to tally's PLAN.md as Phase 10 (branch `docs-phase-10-plan`). tally builds from its copy; any change to the contract is made in both. tally built it in its Phase 10 (PR #14, merged 2026-10-28); the refinements tally made to the contract on the way are folded in below and recorded as D13.
+The spec for the tally side of the risk engine's decision call. The decisions behind it are D2 to D11 in [decisions.md](decisions.md). tally keeps its own copy as `docs/risk-decision-call.md`, and any change to the contract is made in both (D12). tally built it in its PR #14, merged 2026-10-28; the refinements tally made to the contract on the way are folded in below and recorded as D13.
 
 ## 1. The story
 
 Today a transfer goes: validate, open the posting transaction, move the money, write the outbox row, commit, answer 201. The relay later announces the entry on Kafka.
 
-After this phase, when the risk check is switched on, tally first asks the risk engine ("the guard") whether the transfer may go ahead, and only then opens its transaction:
+When the risk check is switched on, tally first asks the risk engine ("the guard") whether the transfer may go ahead, and only then opens its transaction:
 
 1. Validate the request, as today.
 2. If this Idempotency-Key already has a saved response, skip the guard and replay (or 409), as today.
@@ -140,7 +140,7 @@ Two new fields on every entry, in the 201 body, in replays saved after this phas
 
 - Both fields are always present (null is sent, like `reversesId`).
 - A reversal of a checked transfer is `none`: reversals never ask the guard.
-- A replay of a response saved before tally's Phase 10 shows `decisionId: null` and `riskCheck: none`, which is V7's column default for that entry. Outbox rows written before Phase 10 don't have the fields, and the risk engine reads a missing field in an event as `decisionId: null, riskCheck: none`.
+- A replay of a response saved before tally had the check shows `decisionId: null` and `riskCheck: none`, which is V7's column default for that entry. Outbox rows written before it don't have the fields, and the risk engine reads a missing field in an event as `decisionId: null, riskCheck: none`.
 - tally's `docs/design.md` ("Event ordering and delivery") lists the two fields. Everything else about the event is unchanged: same topic, key, partitions, at-least-once delivery and line-id ordering.
 
 ## 4. Behaviour in detail
@@ -207,61 +207,24 @@ ports:
   - "127.0.0.1:9094:9094"
 ```
 
-This relies on Docker Desktop forwarding `host.docker.internal` to the Mac. tally's Phase 10 Verify confirmed it: a throwaway `apache/kafka:4.3.1` container read an event through `host.docker.internal:9094`.
+This relies on Docker Desktop forwarding `host.docker.internal` to the Mac. It was confirmed during the tally change: a throwaway `apache/kafka:4.3.1` container read an event through `host.docker.internal:9094`.
 
-## 5. Out of scope for this tally phase
+## 5. Out of scope
 
 - The risk engine itself: rules, features, the decision log.
 - A review or release flow for held transfers (tally still has no pending state).
 - Asking the guard for entries or reversals (D8).
 - Telling the guard what happened after it decided (posted, or refused with 404 or 422).
-- A circuit breaker that stops calling an unreachable guard for a while (during an outage every transfer waits out the 100 ms). A good follow-up idea for tally's PROGRESS.md.
+- A circuit breaker that stops calling an unreachable guard for a while (during an outage every transfer waits out the 100 ms).
 - `Retry-After` on the 503, and authentication between tally and the risk engine (both run only on this machine).
 
-## 6. Phase text for tally's PLAN.md
+## 6. What the risk engine does with this
 
-Added to tally's PLAN.md under D12 (tally PR #13) and built in tally PR #14. Kept here as the plan that build followed; tally's copy is the one to change.
-
-```markdown
-## Phase 10 · Risk decision call
-
-Before a transfer opens its posting transaction, tally asks the risk engine (project 2) whether it may go ahead. The full contract and the reasons are in the risk engine repo, docs/tally-integration.md, decisions D2 to D11. The check is off by default.
-
-Tasks
-1. `V7__entry_risk.sql`: add `decision_id uuid` (nullable) and `risk_check text not null default 'none'` with `check (risk_check in ('decided', 'fallback', 'none'))` to `journal_entries`, plus a check that `decision_id` is not null exactly when `risk_check = 'decided'`.
-2. `JournalEntry` gains `decisionId` and `riskCheck`. Every place that builds a `JournalEntry` (insert, find for reversal, replay) carries them. Decide and document how a replay of a response saved before V7 shows the missing fields. Update tests that assert an exact entry body.
-3. `risk/` package: `RiskProperties` (`tally.risk.enabled`, `url`, `timeout`, `on-timeout-default`, validated at startup when enabled), a `RiskClient` that posts the decision request and returns a sealed result (decided with id, decision and onTimeout; conflict; no decision with a reason), and the remembered latest `onTimeout`. The client is built from Spring Boot's auto-configured builder (for the trace header) and ends every call within `timeout` plus a small margin.
-4. A non-transactional step before `PostingService.postTransfer` (outside the `@Transactional` method): replay check by key, then the guard call, then the outcome (allow or backup allow posts with the two fields; hold or block gives a 403 problem with `decisionId`; backup hold or block gives a 503 problem; the guard's 409 gives the existing key-conflict 409). Only `POST /transfers`; entries and reversals get `riskCheck` `none`.
-5. Three problem types in `ApiExceptionHandler`: `/problems/transfer-held` (403), `/problems/transfer-blocked` (403), `/problems/risk-unavailable` (503).
-6. Observability: timer `ledger.risk.duration` tagged by outcome with histogram buckets; `decisionId` in the log context of the posted-entry line; one WARN line per backup answer; one dashboard panel.
-7. `compose.yaml`: a second Kafka listener advertised as `host.docker.internal:9094` and published on `127.0.0.1:9094`, so containers in other Compose projects can read `ledger.entries`.
-8. Tests in `RiskDecisionIT`, with real PostgreSQL and Kafka, and a fake guard on the JDK's built-in `com.sun.net.httpserver.HttpServer` (no new dependency):
-   1. allow: 201 with the fake's `decisionId` and `riskCheck` `decided`; the outbox payload carries both.
-   2. hold: 403 `transfer-held` with `decisionId`; no entry, lines, balance change or outbox row; the key isn't saved, and a retry asks the fake again.
-   3. block: 403 `transfer-blocked`, with the same checks as hold.
-   4. a fake that accepts the connection and never answers, and one that answers after twice the timeout: tally answers within `timeout` plus the margin the test states, using the backup answer.
-   5. connection refused, a 500, a body that isn't JSON, and a decision outside allow, hold and block: each uses the backup answer.
-   6. backup default `hold`: 503 `risk-unavailable` and nothing posts. A fake that once replied `onTimeout: allow` and then goes silent: the next transfer posts with `riskCheck` `fallback` and `decisionId` null.
-   7. the fake answers 409: tally answers its key-conflict 409.
-   8. a key that already has a saved response: the fake is not called, and the saved 201 is replayed.
-   9. the request the fake receives has exactly the fields of the contract, `requestId` equal to the key, and `requestedAt` between the test's clock readings before and after the call.
-   10. while one transfer waits on a slow fake, another transfer between the same two accounts (answered allow at once) commits, which shows no lock or transaction is held during the wait.
-   11. the check off (the default): the fake is never called, and entries get `riskCheck` `none`. With it on, `POST /entries` and a reversal never call the fake.
-   12. the V7 check refuses `risk_check = 'decided'` without a `decision_id`, and a `decision_id` without `decided`.
-9. Docs: `docs/design.md` event section lists `decisionId` and `riskCheck`; README's API section gains the 403s, the new 503 and the `tally.risk.*` settings; the project rules' status list gains 403 and the risk-unavailable 503; `docs/adr/0007-risk-call-before-the-posting-transaction.md` (context, decision, consequences, alternatives: calling inside the transaction, calling after commit, asynchronous review).
-
-Verify: `./gradlew build` (all tests, the existing ones unchanged apart from the exact-body updates of task 2). Then `TALLY_RISK_ENABLED=true ./gradlew bootRun` with nothing on the risk URL: one transfer with `curl -w '%{time_total}'` answers 503 `risk-unavailable`, and the printed time is within the timeout plus the margin. Then, from a throwaway container, `/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server host.docker.internal:9094 --topic ledger.entries --from-beginning --max-messages 1` (image `apache/kafka:4.3.1`) prints an event that carries `decisionId` and `riskCheck`.
-
-Done when: every test passes, the container consumer reads an event with both new fields, and tally with the check off behaves exactly as before.
-```
-
-## 7. What the risk engine does with this
-
-For context only; built in this repo's phases.
+For context only.
 
 - Serves `POST /v1/decisions` as in 3.1 and 3.2, including the 409, and the current rule set's `onTimeout` in every 200, a replayed decision included.
 - Keeps every 200 body under 16 KiB, and an idle connection from tally open for at least 5 s (4.3).
 - Its ledger stub mimics tally's new behaviour and event fields, so CI here can test without tally.
-- After tally's phase 10, captures a fixture from a real tally event (with the new fields) and tests that the stub's events parse the same way.
+- Captures a fixture from a real tally event (with the new fields) and tests that the stub's events parse the same way.
 - Its consumer reads `ledger.entries` from tally's broker through the container listener (4.6) when it runs against real tally, and from its own broker when it runs against the stub.
 - Uses `decisionId` from the event to join decisions to entries, and `riskCheck: fallback` to count money that moved unchecked.
