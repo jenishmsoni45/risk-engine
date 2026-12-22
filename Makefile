@@ -109,12 +109,13 @@ backtest:
 		--volume "$(CURDIR)/ml/reports:/app/ml/reports" \
 		backtest --csv "/app/$(PAYSIM_CSV)"
 
+# The one ignored advisory is lightgbm's, which has no fixed release yet (D63).
 audit: sync
 	@tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
 	uv export --locked --all-groups --no-emit-project --format requirements.txt \
 		--output-file "$$tmp/requirements.txt" --quiet; \
 	uv run --locked pip-audit --strict --disable-pip --require-hashes \
-		--requirement "$$tmp/requirements.txt"
+		--ignore-vuln CVE-2026-92786 --requirement "$$tmp/requirements.txt"
 
 # Never touches data/, .env or any tracked file (D41).
 clean:

@@ -641,3 +641,14 @@ Choices made while building D61. Row b was found in review.
 - Found by `make audit` in CI on main: opentelemetry-api 1.45.1 is affected by CVE-2026-126360, fixed in 1.45.2. The fix was released on 2026-10-29, after the release cutoff of 2026-10-25, so uv ignored it.
 - Answer: **move this one package's cutoff** (D41.1's rule). `exclude-newer-package` sets opentelemetry-api to 2026-10-30T00:00:00Z, just after the release, and the global cutoff stays. `uv.lock` changes for opentelemetry-api only, from 1.45.1 to 1.45.2. It has a wheel and depends only on typing-extensions.
 - Doc changes: none.
+
+### D63. filelock 4.3.3, and one lightgbm advisory with no fix (2026-12-22)
+
+- Found by `make audit`: filelock 4.2.4 has 30 advisories, all fixed by 4.3.0, and lightgbm 4.7.0, the newest release, has CVE-2026-92786 with no fixed release.
+- filelock is used only by pip-audit's cache, a development tool, and isn't in the image.
+  - Answer: **move this one package's cutoff** (D41.1's rule). `exclude-newer-package` sets filelock to 2026-12-05T00:00:00Z, which gives 4.3.3, more than 7 days old. The global cutoff stays.
+- lightgbm's advisory is an out-of-bounds write when a crafted model file is loaded and SHAP contributions are computed from it.
+  - Options: ignore this one advisory; remove the model until there is a fix; let the audit fail.
+  - Answer: **ignore this one advisory.** The service never computes SHAP contributions, and it loads only the model committed in this repo, checked against its SHA-256 (D58b). `make audit` still fails on any other advisory, for lightgbm too.
+  - Consequences: when a fixed lightgbm is released, update it and remove the exception. Until then, nobody should load a model file from elsewhere or add SHAP output.
+- Doc changes: none.
