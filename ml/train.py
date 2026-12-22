@@ -256,7 +256,7 @@ def card(result: Result, model_dir: Path = MODEL_DIR) -> str:
         "## Data",
         "",
         f"- `{result.csv_name}`, SHA-256 `{result.csv_sha256}`: PaySim, a simulated month of "
-        "mobile-money transactions, which stays in the git-ignored `data/` (CLAUDE.md)",
+        "mobile-money transactions, which stays in the git-ignored `data/`",
         f"- Loaded as ledger transfers (D32, D33, D40p): the TRANSFER and CASH_OUT rows of at "
         f"least 1 cent, {total} transfers, of which fraud {fraud} ({share(fraud, total)})",
         "- Label: PaySim's `isFraud`. `isFlaggedFraud` and the balance columns are never read "
@@ -355,7 +355,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--card", type=Path, default=CARD)
     args = parser.parse_args(argv)
     if not args.csv.is_file():
-        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (CLAUDE.md)")
+        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (see README.md)")
         return 2
     try:
         result = build(args.csv, args.model_dir, args.card)

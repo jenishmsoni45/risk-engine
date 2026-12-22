@@ -1,10 +1,10 @@
-"""The PaySim profile (design.md section 8, D32): what the owner's PaySim copy holds, written to
+"""The PaySim profile (design.md section 8, D32): what the PaySim CSV holds, written to
 ml/reports/ before the sample is confirmed.
 
 It reads the CSV twice. The first pass counts every row by type: rows, fraud, PaySim's own flag,
 amounts that round to 0 cents, and loaded rows that send to the same account. The second loads the
 sample (TRANSFER and CASH_OUT, D32) and reports:
-- how often senders and receivers repeat (PLAN.md Q12), and how often each feature family has
+- how often senders and receivers repeat , and how often each feature family has
   members at the transfer's time, from the offline pipeline (D19), overall and for fraud;
 - the amounts, against the starter rules' thresholds;
 - transfers and fraud per hour of day under D51.2's mapping, to check where the nightly lull falls;
@@ -337,7 +337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=REPORT)
     args = parser.parse_args(argv)
     if not args.csv.is_file():
-        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (CLAUDE.md)")
+        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (see README.md)")
         return 2
     ok = profile(args.csv, args.out)
     print(f"wrote {args.out}" + ("" if ok else "; the loader refuses this file, see the report"))

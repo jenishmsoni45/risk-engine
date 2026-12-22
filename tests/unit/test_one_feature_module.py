@@ -1,4 +1,4 @@
-"""One feature module (CLAUDE.md, design.md 3.5). Phase 6, criterion 8: the offline pipeline and
+"""One feature module (design.md 3.5). Phase 6, criterion 8: the offline pipeline and
 the decision API compute features with the same function from risk/features/, checked by
 identity on the imported functions, and nothing under ml/ defines feature logic of its own.
 """

@@ -2,7 +2,7 @@
 
 1. Checks that nothing else holds the ports: the normal stack must be stopped (`make down`), and
    tally must not be running already.
-2. Starts tally from the owner's clone (TALLY_DIR, default ~/Desktop/tally) with the risk check on
+2. Starts tally from a local clone (TALLY_DIR, default ~/Desktop/tally) with the risk check on
    and pointed at this service: `./gradlew --offline --no-daemon bootRun`, which also starts
    tally's own Compose stack. `--offline` downloads nothing, and `--no-daemon` leaves no Gradle
    process behind.

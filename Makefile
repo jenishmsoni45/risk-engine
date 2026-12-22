@@ -1,4 +1,4 @@
-# The risk engine's commands (CLAUDE.md). Every install uses `uv sync --locked` or
+# The risk engine's commands. Every install uses `uv sync --locked` or
 # `uv run --locked`, which refuse a lock that doesn't match pyproject.toml (D41).
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -12,7 +12,7 @@ PY_DIRS := $(wildcard risk ledger_stub tests ml bench)
 # The throwaway stacks of make bench, make e2e and make parity (D48.6, D49, D52a), removed when
 # they end.
 THROWAWAY_PROJECTS := risk-engine-bench risk-engine-e2e risk-engine-parity
-# The owner's PaySim copy, downloaded by hand into the git-ignored data/ (CLAUDE.md).
+# The PaySim CSV, downloaded by hand into the git-ignored data/.
 PAYSIM_CSV ?= data/PS_20174392719_1491204439457_log.csv
 
 .PHONY: help sync up down test lint audit clean purge rebuild-features bench report check-readme e2e \

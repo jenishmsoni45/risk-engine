@@ -1,7 +1,7 @@
 """The offline features as the model's arrays (design.md section 8; D35, D54, D55.2).
 
 Each loaded transfer becomes one row of the 31 features of D19, in `FEATURE_NAMES` order, computed
-by the offline pipeline on the shared feature module (CLAUDE.md), plus its fraud label, amount and
+by the offline pipeline on the shared feature module, plus its fraud label, amount and
 day (D38). The hour of day is not an input (D54).
 
 The features are whole numbers, held as float64, which is exact up to 2^53, far above any count or

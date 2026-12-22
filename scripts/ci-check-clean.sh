@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase 1, criterion 12 (D41): `make clean` leaves no container, volume or network of this project,
 # no image built from this repo and no .venv, and leaves data/, .env and every tracked file as they
-# were. CI only: it writes a dummy .env and a file in data/, which must never replace the owner's.
+# were. CI only: it writes a dummy .env and a file in data/, which must never replace real ones.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

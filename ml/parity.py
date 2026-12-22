@@ -3,7 +3,7 @@ transfer equal the offline pipeline's recompute over the same transfers, exactly
 
 `compare` does the comparison and counts, per feature family and window, how many transfers had
 members at all, so a report shows that the equality isn't between empty windows. `make parity`
-runs `main`: the first 10,000 transfers of the owner's PaySim copy (D52c), replayed on a
+runs `main`: the first 10,000 transfers of the PaySim CSV (D52c), replayed on a
 throwaway stack (D52a), then compared. It needs the normal stack stopped, since both use the same
 ports, and removes its stack and volumes at the end.
 """
@@ -185,7 +185,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--count", type=int, default=SAMPLE_SIZE, help="the first COUNT transfers")
     args = parser.parse_args(argv)
     if not args.csv.is_file():
-        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (CLAUDE.md)", file=sys.stderr)
+        print(
+            f"{args.csv} doesn't exist: put the PaySim CSV in data/ (see README.md)",
+            file=sys.stderr,
+        )
         return 2
     if compose(NORMAL_PROJECT, "ps", "--quiet").strip():
         print("The normal stack is running and uses the same ports: run `make down` first.")
