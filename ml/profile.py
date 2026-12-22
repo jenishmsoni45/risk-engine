@@ -4,7 +4,7 @@ ml/reports/ before the sample is confirmed.
 It reads the CSV twice. The first pass counts every row by type: rows, fraud, PaySim's own flag,
 amounts that round to 0 cents, and loaded rows that send to the same account. The second loads the
 sample (TRANSFER and CASH_OUT, D32) and reports:
-- how often senders and receivers repeat , and how often each feature family has
+- how often senders and receivers repeat, and how often each feature family has
   members at the transfer's time, from the offline pipeline (D19), overall and for fraud;
 - the amounts, against the starter rules' thresholds;
 - transfers and fraud per hour of day under D51.2's mapping, to check where the nightly lull falls;
