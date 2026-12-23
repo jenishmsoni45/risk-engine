@@ -84,7 +84,7 @@ Every number again comes from README.md's 2b block, which `make report` writes f
 - The tie: many transfers can share one score, so no line holds exactly the rules' count. The backtest shows the model on both sides of the tie rather than breaking it by an arbitrary order (D59).
 - Read the result off the 2b block, and say what it means for PaySim, a simulation, before saying anything about real fraud.
 
-## Questions to be ready for (PLAN.md section 9)
+## Likely questions
 
 - What happens when the feature store lags behind the stream?
 - Fail open or fail closed, and for which rules?

@@ -1,4 +1,4 @@
-"""No secrets or data in the repo (CLAUDE.md): .env and data/ ignored, .env.example dummy-only."""
+"""No secrets or data in the repo: .env and data/ ignored, .env.example dummy-only."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def test_nothing_under_data_or_env_is_tracked() -> None:
 
 def test_no_tracked_file_holds_paysim_rows() -> None:
     """Phase 6, criterion 9, wherever a CSV might land: no tracked file starts a PaySim table,
-    in data/, ml/reports/ or anywhere else (CLAUDE.md). The header is built here, so this file
+    in data/, ml/reports/ or anywhere else. The header is built here, so this file
     doesn't hold it either."""
     header = ",".join(COLUMNS)
     found = git("grep", "--fixed-strings", "--files-with-matches", header)

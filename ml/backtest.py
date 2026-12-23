@@ -344,7 +344,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args(argv)
     if not args.csv.is_file():
-        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (CLAUDE.md)")
+        print(f"{args.csv} doesn't exist: put the PaySim CSV in data/ (see README.md)")
         return 2
     try:
         result = build(args.csv, args.rules, args.model_dir, args.report, args.data)

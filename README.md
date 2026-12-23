@@ -46,6 +46,19 @@ The details live in the docs:
 - [tally-integration.md](docs/tally-integration.md): the contract with tally.
 - [decisions.md](docs/decisions.md): why each choice was made, as D-numbers.
 
+## Key decisions
+
+| Decision | Why | What it costs |
+|---|---|---|
+| The caller waits at most 100 ms, then uses a [backup answer](docs/decisions.md) (D4, D10) | An outage here must never stall payments | Some transfers are refused with no real decision |
+| The backup answer is **hold** (D5) | No money moves unchecked | While the engine is down, checked transfers are refused |
+| Exact windows, not time buckets (D16) | Repeats and late events can't change a count, and every feature can be recomputed and compared | A very busy account gets slow, as the hot-account table shows |
+| Count attempts as well as posted transfers (D18) | Posted events arrive late, and refused tries never arrive | One more write per decision |
+| Keep deciding when the event stream lags, and record the lag (D23) | A Kafka delay shouldn't refuse every transfer | Some decisions use older features |
+| Score the model in shadow only (D39, D57) | It has to earn trust before it can move money | Up to 10 ms of extra wait per decision |
+
+[decisions.md](docs/decisions.md) has the options and reasons for all of them.
+
 ## How to run it
 
 You need Docker with Compose, GNU make, [uv](https://docs.astral.sh/uv/) and Python 3.12. uv uses the Python already on the machine and never downloads one. `make bench` also needs [k6](https://k6.io/), and `make e2e` needs a clone of tally.
@@ -213,3 +226,7 @@ What the tables show:
 - Dependencies are pinned in a lockfile and installed from wheels only, everything runs locally in Docker Compose, and the repo holds no secrets.
 
 [docs/postmortem.md](docs/postmortem.md) describes one real bug found during the build.
+
+## How it was built
+
+I designed this and reviewed each phase; AI tools helped with the implementation.

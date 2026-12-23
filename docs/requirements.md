@@ -2,7 +2,7 @@
 
 The risk engine decides allow, hold or block for each transfer the ledger (tally, project 1) is about to post, within a latency budget, from rules over rolling per-account features built from the ledger's event stream. 2b adds a LightGBM model trained on PaySim and scored in shadow next to the rules.
 
-Every requirement here traces to an entry in [decisions.md](decisions.md) (D-numbers) or to PLAN.md. The contract with tally is [tally-integration.md](tally-integration.md). Thresholds, targets and configuration values are decisions (D29); measured results appear in README.md only when a script in this repo produced them.
+Every requirement here traces to an entry in [decisions.md](decisions.md) (D-numbers). The contract with tally is [tally-integration.md](tally-integration.md). Thresholds, targets and configuration values are decisions (D29); measured results appear in README.md only when a script in this repo produced them.
 
 ## 1. Scope
 
@@ -70,7 +70,7 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 **US9. Join decisions to money.** As a risk analyst, I want each posted entry linked to the decision that allowed it, so that I can follow an allow to the money it moved.
 1. Every event with `riskCheck: decided` names a `decisionId` that exists in the decision log (D7).
 2. The stub's events parse exactly as the fixtures captured from real tally do (D25).
-3. `make e2e` runs real tally from the owner's clone against this service and checks the join for every transfer it posts (D26).
+3. `make e2e` runs real tally from a local clone against this service and checks the join for every transfer it posts (D26).
 
 **US10. Know how it behaves.** As an on-call engineer, I want measured numbers and rehearsed failures, so that I know what happens before it happens.
 1. `make bench` produces p50 and p99 decision latency at each stated rate, the rate where p99 passes 50 ms, the timeout rate and the consumer lag, into `bench/results/` with the run's conditions (D40o).
@@ -80,18 +80,18 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 ### 2b
 
 **US11. Replay PaySim as ledger transfers.** As an ML engineer, I want PaySim turned into ledger transfers, so that the model learns from the same features the service computes.
-1. A profiling script reports, for the owner's PaySim copy, rows and fraud per type and how often senders and receivers repeat; its output confirms the sample before features are chosen (D32).
+1. A profiling script reports, for the downloaded PaySim CSV, rows and fraud per type and how often senders and receivers repeat; its output confirms the sample before features are chosen (D32).
 2. The loader takes TRANSFER and CASH_OUT rows, maps accounts, amounts and currency as D40p states, and spaces each hour's rows evenly in file order (D33).
 3. The replay posts through the stub and waits for each event to be applied before the next decision (D36).
 4. Nothing from `data/` is committed.
 
 **US12. One feature module, point in time.** As an ML engineer, I want offline features computed by the same code as online ones and only from the past, so that training matches serving.
-1. The online path and the offline pipeline import one feature module; no feature logic is duplicated (the project rules).
+1. The online path and the offline pipeline import one feature module; no feature logic is duplicated.
 2. I6: a feature for a decision at t never uses an event at or after t; a property test injects future events and sees no change.
 3. I7: on the replayed sample, offline features equal the features logged online, exactly; locally on about 10k real PaySim transfers, and in CI on generated PaySim-format data (D36, D37).
 
 **US13. Train a model honestly.** As an ML engineer, I want a model trained without leakage and thresholded by review capacity, so that its numbers mean something.
-1. Phase 7 starts only after the owner confirms that training LightGBM here is allowed under the project rules' AI-model rule (D30).
+1. The model is trained in this repo; no pretrained model is downloaded (D30, D55.1).
 2. The model uses only the 31 features: D35's inputs without the hour of day (D54).
 3. The split is by days: test on the last 7, set the threshold on the 2 before, train on the rest (D38).
 4. The threshold holds at most 1% of transfers on the threshold days (D34, D55).
@@ -113,22 +113,22 @@ Each criterion is checked by a test or a script named in [phases.md](phases.md).
 | Caller timeout | 100 ms for the whole call, after which the backup answer applies | D4 |
 | Internal deadline | The decision API answers within 60 ms or returns 503 | D22, D40d |
 | Failure policy | Fail closed by default (`on_timeout: hold`), set per rule set | D5, D10 |
-| Correctness | Each invariant runs in CI from the phase that adds it (phases.md): I1 to I5 by the end of 2a, I6 to I8 by the end of 2b | PLAN.md section 9, D37 |
+| Correctness | Each invariant runs in CI from the phase that adds it (phases.md): I1 to I5 by the end of 2a, I6 to I8 by the end of 2b | D37 |
 | Freshness | No lag target; the lag is stored per decision and published | D23 |
 | Contract limits | 200 bodies at most 16 KiB; idle connections kept at least 5 s | D13 |
 | Security | Every port bound to 127.0.0.1; no authentication on local-only services; no secrets in the repo (`.env.example` only); parameterised SQL only; refusal bodies never carry fired rules | D3, D31 |
-| Reproducibility | `docker compose up` and `make bench` reproduce every README number; measured numbers come only from repo scripts | PLAN.md section 9, D29 |
-| Environment | Runs on this Mac with Docker Desktop, uv, k6, git and gh; free; no cloud service, paid API, sign-up or credential. `make e2e` also needs what tally's `bootRun` needs, Java 25, already installed for project 1; nothing new is installed for it | the project rules, D26, D28 |
-| Code quality | Python 3.12; ruff and mypy clean; `make audit` (pip-audit) clean; dependencies pinned in the lockfile | the project rules |
-| Data | PaySim stays in git-ignored `data/` | the project rules |
+| Reproducibility | `docker compose up` and `make bench` reproduce every README number; measured numbers come only from repo scripts | D29 |
+| Environment | Runs on this Mac with Docker Desktop, uv, k6, git and gh; free; no cloud service, paid API, sign-up or credential. `make e2e` also needs what tally's `bootRun` needs, Java 25, which tally already uses | D26, D28 |
+| Code quality | Python 3.12; ruff and mypy clean; `make audit` (pip-audit) clean; dependencies pinned in the lockfile | D41 |
+| Data | PaySim stays in git-ignored `data/` | D37 |
 
 ## 5. Non-goals
 
-- A distributed stream processor, a rule expression language, any UI, deep learning, online retraining (PLAN.md section 2).
+- A distributed stream processor, a rule expression language, any UI, deep learning, online retraining.
 - A review or release flow for held transfers; tally has no pending state (D3).
 - Asking for decisions on multi-line entries or reversals (D8).
 - Authentication between tally and the risk engine (D31).
 - Hot reload of rules (D27).
 - Currency-aware thresholds: rules compare minor units and assume CAD (D20).
 - Partitioning across machines; discussed in design.md as a follow-up only.
-- Any cloud, hosted or paid service (the project rules).
+- Any cloud, hosted or paid service.
